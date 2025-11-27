@@ -1,30 +1,28 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import {
-  TrendingUp,
-  TrendingDown,
-  AlertCircle,
-  Users,
-  Clock,
-  Mail,
+import { useMemo } from 'react'
+import { 
+  TrendingUp, 
+  TrendingDown, 
+  Users, 
+  Clock, 
+  Mail, 
   Target,
-  Lightbulb,
-  BarChart3,
-  PieChart,
-  Activity,
+  DollarSign,
   Calendar,
+  Phone,
   Zap,
-  DollarSign
+  AlertCircle,
+  CheckCircle
 } from 'lucide-react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   LineChart,
   Line,
   BarChart,
   Bar,
-  PieChart as RechartsPieChart,
+  PieChart,
   Pie,
   Cell,
   XAxis,
@@ -34,90 +32,52 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts'
-import { analytics } from '@/lib/analytics'
-import { formatCurrency, formatNumber, formatPercentage } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { intelligence } from '@/lib/intelligence'
+import { formatCurrency, formatNumber } from '@/lib/utils'
 
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899']
+const COLORS = ['#ef4444', '#f59e0b', '#3b82f6', '#10b981', '#8b5cf6']
 
-interface StatCardProps {
-  title: string
-  value: string
-  change?: string
-  trend?: 'up' | 'down'
-  icon: React.ReactNode
-  description?: string
-}
-
-function StatCard({ title, value, change, trend, icon, description }: StatCardProps) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-        <div className="text-muted-foreground">{icon}</div>
-      </CardHeader>
-      <CardContent>
-        <div className="text-3xl font-bold text-foreground">{value}</div>
-        {change && (
-          <div className="flex items-center gap-1 text-sm mt-1">
-            {trend === 'up' ? (
-              <TrendingUp className="h-4 w-4 text-red-500" />
-            ) : (
-              <TrendingDown className="h-4 w-4 text-green-500" />
-            )}
-            <span className={trend === 'up' ? 'text-red-500' : 'text-green-500'}>
-              {change}
-            </span>
-            <span className="text-muted-foreground">vs last month</span>
-          </div>
-        )}
-        {description && (
-          <p className="text-xs text-muted-foreground mt-2">{description}</p>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-interface InsightCardProps {
-  title: string
-  description: string
-  impact: 'High' | 'Medium' | 'Low'
+// Business Question Card Component (from MIS Dashboard style)
+interface BusinessQuestionCardProps {
+  question: string
+  answer: string
   metric: string
-  recommendation: string
+  insight: string
+  action: string
   icon: React.ReactNode
+  trend?: 'up' | 'down' | 'neutral' | 'good' | 'bad'
 }
 
-function InsightCard({ title, description, impact, metric, recommendation, icon }: InsightCardProps) {
-  const impactColors = {
-    High: 'border-red-500 bg-red-50 dark:bg-red-950',
-    Medium: 'border-yellow-500 bg-yellow-50 dark:bg-yellow-950',
-    Low: 'border-blue-500 bg-blue-50 dark:bg-blue-950'
+function BusinessQuestionCard({ question, answer, metric, insight, action, icon, trend }: BusinessQuestionCardProps) {
+  const getTrendColor = () => {
+    if (trend === 'up' || trend === 'good') return 'text-green-600'
+    if (trend === 'down' || trend === 'bad') return 'text-red-600'
+    return 'text-blue-600'
   }
 
   return (
-    <Card className={`border-l-4 ${impactColors[impact]}`}>
+    <Card className="h-full hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-semibold px-2 py-1 rounded-full bg-white dark:bg-gray-900">
-                {impact} Impact
-              </span>
-            </div>
-            <CardTitle className="text-lg font-bold mt-2">{title}</CardTitle>
-          </div>
-          <div className="rounded-lg bg-white dark:bg-gray-900 p-3">{icon}</div>
+          <CardTitle className="text-base font-semibold">{question}</CardTitle>
+          <div className="rounded-lg bg-muted p-2">{icon}</div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="text-4xl font-bold text-blue-600 dark:text-blue-400">{metric}</div>
-        <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
-        <div className="flex items-start gap-3 rounded-lg bg-white dark:bg-gray-900 p-4 border">
-          <Lightbulb className="h-5 w-5 text-yellow-500 mt-0.5" />
+      <CardContent>
+        <div className="mb-3">
+          <div className={`text-4xl font-bold ${getTrendColor()}`}>
+            {metric}
+          </div>
+          <p className="text-sm text-muted-foreground mt-1">{answer}</p>
+        </div>
+        <p className="mb-3 text-sm text-muted-foreground leading-relaxed">
+          <strong>Insight:</strong> {insight}
+        </p>
+        <div className="flex items-start gap-3 rounded-lg bg-blue-50 dark:bg-blue-950 p-3 border border-blue-200 dark:border-blue-800">
+          <Zap className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
           <div>
-            <p className="text-xs font-semibold text-foreground mb-1">Recommended Action</p>
-            <p className="text-sm text-muted-foreground">{recommendation}</p>
+            <p className="text-xs font-semibold text-blue-900 dark:text-blue-100">Action Required</p>
+            <p className="text-xs text-blue-700 dark:text-blue-300">{action}</p>
           </div>
         </div>
       </CardContent>
@@ -125,427 +85,368 @@ function InsightCard({ title, description, impact, metric, recommendation, icon 
   )
 }
 
-interface OpportunityCardProps {
-  priority: 'High' | 'Medium' | 'Low'
-  segment: string
-  count: number
-  estimatedValue: number
-  recommendation: string
-  action: string
-}
-
-function OpportunityCard({ priority, segment, count, estimatedValue, recommendation, action }: OpportunityCardProps) {
-  const priorityColors = {
-    High: 'bg-red-500',
-    Medium: 'bg-yellow-500',
-    Low: 'bg-blue-500'
-  }
+export default function DealershipDashboard() {
+  const executiveQuestions = useMemo(() => intelligence.getExecutiveQuestions(), [])
+  const growthTrend = useMemo(() => intelligence.getLeadGrowthTrend(), [])
+  const seasonality = useMemo(() => intelligence.getSeasonalityPattern(), [])
+  const conversionFunnel = useMemo(() => intelligence.getConversionFunnel(), [])
+  const revenueOpp = useMemo(() => intelligence.getRevenueOpportunity(), [])
+  const dataQuality = useMemo(() => intelligence.getDataQualityScore(), [])
+  const channelReach = useMemo(() => intelligence.getChannelReach(), [])
+  const timingPatterns = useMemo(() => intelligence.getTimingPatterns(), [])
+  const campaigns = useMemo(() => intelligence.getCampaignOpportunities(), [])
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className={`text-xs font-bold px-3 py-1 rounded-full text-white ${priorityColors[priority]}`}>
-                {priority} Priority
-              </span>
-            </div>
-            <CardTitle className="text-xl">{segment}</CardTitle>
-          </div>
-          <Target className="h-8 w-8 text-muted-foreground" />
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-sm text-muted-foreground">Lead Count</p>
-            <p className="text-2xl font-bold">{formatNumber(count)}</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">Est. Value</p>
-            <p className="text-2xl font-bold text-green-600">{formatCurrency(estimatedValue)}</p>
-          </div>
-        </div>
-        <div className="space-y-2">
-          <div className="p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
-            <p className="text-xs font-semibold mb-1">Strategy</p>
-            <p className="text-sm">{recommendation}</p>
-          </div>
-          <div className="p-3 bg-green-50 dark:bg-green-950 rounded-lg">
-            <p className="text-xs font-semibold mb-1">Next Action</p>
-            <p className="text-sm">{action}</p>
-          </div>
-        </div>
-        <Button className="w-full">Launch Campaign</Button>
-      </CardContent>
-    </Card>
-  )
-}
-
-export default function DashboardPage() {
-  const [activeTab, setActiveTab] = useState('overview')
-
-  const stats = useMemo(() => {
-    const totalLeads = analytics.getTotalLeads()
-    const avgDays = analytics.getAverageDaysToLost()
-    const emailRate = analytics.getEmailCaptureRate()
-    const velocity = analytics.getLeadVelocityMetrics()
-    
-    // Estimate potential revenue
-    const avgCarValue = 500000 // ₹5 lakh average
-    const estimatedRevenue = totalLeads * avgCarValue
-    
-    return {
-      totalLeads,
-      avgDays,
-      emailRate,
-      velocity,
-      estimatedRevenue,
-      withEmail: Math.round((emailRate / 100) * totalLeads),
-      withoutEmail: totalLeads - Math.round((emailRate / 100) * totalLeads)
-    }
-  }, [])
-
-  const monthlyTrend = useMemo(() => analytics.getMonthlyTrend(), [])
-  const segments = useMemo(() => analytics.getLeadsByTimeToLost(), [])
-  const insights = useMemo(() => analytics.getActionableInsights(), [])
-  const opportunities = useMemo(() => analytics.getWinBackOpportunities(), [])
-  const yearlyData = useMemo(() => analytics.getYearlyBreakdown(), [])
-  const quarterlyData = useMemo(() => analytics.getQuarterlyBreakdown(), [])
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b bg-white dark:bg-gray-950 shadow-sm">
-        <div className="container mx-auto px-6 py-6">
+      <header className="border-b border-border bg-card sticky top-0 z-10 shadow-sm">
+        <div className="mx-auto max-w-[1600px] px-6 py-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                Lost Leads Analytics
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Transform lost opportunities into revenue growth
+              <h1 className="text-3xl font-bold tracking-tight text-foreground">
+                Dealership Intelligence Dashboard
+          </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                Lost Leads Analysis & Win-Back Intelligence
               </p>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline">
-                <Calendar className="h-4 w-4" />
-                Export Report
-              </Button>
-              <Button>
-                <Zap className="h-4 w-4" />
-                Launch Campaign
-              </Button>
+            <div className="flex items-center gap-3">
+              <div className="text-right">
+                <div className="text-2xl font-bold text-foreground">1,109</div>
+                <div className="text-xs text-muted-foreground">Lost Leads</div>
+              </div>
+              <div className="h-12 w-px bg-border" />
+              <div className="text-right">
+                <div className="text-2xl font-bold text-green-600">₹55.5Cr</div>
+                <div className="text-xs text-muted-foreground">Opportunity</div>
+              </div>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-6 py-8">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5 lg:w-[600px]">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="insights">Insights</TabsTrigger>
-            <TabsTrigger value="opportunities">Win-Back</TabsTrigger>
-            <TabsTrigger value="trends">Trends</TabsTrigger>
-            <TabsTrigger value="segments">Segments</TabsTrigger>
+      <main className="mx-auto max-w-[1600px] px-6 py-8">
+        <Tabs defaultValue="executive" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="executive">Executive</TabsTrigger>
+            <TabsTrigger value="growth">Growth</TabsTrigger>
+            <TabsTrigger value="conversion">Conversion</TabsTrigger>
+            <TabsTrigger value="value">Value & ROI</TabsTrigger>
+            <TabsTrigger value="quality">Data Quality</TabsTrigger>
+            <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
           </TabsList>
 
-          {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-6">
-            {/* Key Metrics */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <StatCard
-                title="Total Lost Leads"
-                value={formatNumber(stats.totalLeads)}
-                change={`${Math.abs(stats.velocity.change).toFixed(1)}%`}
-                trend={stats.velocity.trend as 'up' | 'down'}
-                icon={<Users className="h-4 w-4" />}
-                description="Leads that didn't convert"
-              />
-              <StatCard
-                title="Potential Revenue"
-                value={formatCurrency(stats.estimatedRevenue)}
-                icon={<DollarSign className="h-4 w-4" />}
-                description="Based on avg ₹5L per car"
-              />
-              <StatCard
-                title="Avg Days to Lost"
-                value={`${stats.avgDays.toFixed(0)} days`}
-                icon={<Clock className="h-4 w-4" />}
-                description="Time before marking lost"
-              />
-              <StatCard
-                title="Email Capture Rate"
-                value={formatPercentage(stats.emailRate)}
-                icon={<Mail className="h-4 w-4" />}
-                description={`Only ${stats.withEmail} of ${stats.totalLeads} leads`}
-              />
+          {/* EXECUTIVE TAB - Business Question Cards */}
+          <TabsContent value="executive" className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Key Business Questions</h2>
+              <p className="text-muted-foreground">Critical insights driving immediate action</p>
             </div>
 
-            {/* Monthly Trend */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Monthly Lost Leads Trend</CardTitle>
-                <CardDescription>
-                  Track volume of lost leads over time to identify patterns
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={monthlyTrend.slice(-12)}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Line
-                      type="monotone"
-                      dataKey="totalLeads"
-                      stroke="#3b82f6"
-                      strokeWidth={2}
-                      name="Lost Leads"
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            {/* Lead Segments */}
-            <div className="grid gap-6 md:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Leads by Time to Lost</CardTitle>
-                  <CardDescription>Segmentation by follow-up duration</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={segments}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="segment" />
-                      <YAxis />
-                      <Tooltip />
-                      <Bar dataKey="count" fill="#3b82f6" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Lead Distribution</CardTitle>
-                  <CardDescription>Percentage breakdown by segment</CardDescription>
-                </CardHeader>
-                <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <RechartsPieChart>
-                    <Pie
-                      data={segments as any}
-                      dataKey="count"
-                      nameKey="segment"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={100}
-                      label={(entry: any) => `${entry.percentage.toFixed(0)}%`}
-                    >
-                      {segments.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                    <Legend />
-                  </RechartsPieChart>
-                </ResponsiveContainer>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-
-          {/* Insights Tab */}
-          <TabsContent value="insights" className="space-y-6">
-            <div className="mb-4">
-              <h2 className="text-2xl font-bold mb-2">Actionable Insights</h2>
-              <p className="text-muted-foreground">
-                Data-driven recommendations to improve conversion and recover lost revenue
-              </p>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2">
-              {insights.map((insight, index) => (
-                <InsightCard
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {executiveQuestions.map((q, index) => (
+                <BusinessQuestionCard
                   key={index}
-                  title={insight.title}
-                  description={insight.description}
-                  impact={insight.impact}
-                  metric={insight.metric}
-                  recommendation={insight.recommendation}
+                  question={q.question}
+                  answer={q.answer}
+                  metric={q.metric}
+                  insight={q.insight}
+                  action={q.action}
+                  trend={q.trend as any}
                   icon={
-                    insight.category === 'data-quality' ? <Mail className="h-6 w-6" /> :
-                    insight.category === 'timing' ? <Clock className="h-6 w-6" /> :
-                    insight.category === 'engagement' ? <Zap className="h-6 w-6" /> :
-                    <Target className="h-6 w-6" />
+                    q.category === 'growth' ? <TrendingUp className="h-5 w-5" /> :
+                    q.category === 'conversion' ? <Clock className="h-5 w-5" /> :
+                    q.category === 'value' ? <DollarSign className="h-5 w-5" /> :
+                    q.category === 'quality' ? <Mail className="h-5 w-5" /> :
+                    q.category === 'channel' ? <Phone className="h-5 w-5" /> :
+                    <Calendar className="h-5 w-5" />
                   }
                 />
               ))}
             </div>
-          </TabsContent>
 
-          {/* Win-Back Opportunities Tab */}
-          <TabsContent value="opportunities" className="space-y-6">
-            <div className="mb-4">
-              <h2 className="text-2xl font-bold mb-2">Win-Back Campaign Opportunities</h2>
-              <p className="text-muted-foreground">
-                Prioritized segments ready for targeted re-engagement campaigns
-              </p>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {opportunities.map((opp, index) => (
-                <OpportunityCard key={index} {...opp} />
-              ))}
-            </div>
-
-            {/* Summary Card */}
-            <Card className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
-              <CardHeader>
-                <CardTitle className="text-2xl">Total Win-Back Potential</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-3 gap-6">
-                  <div>
-                    <p className="text-sm opacity-90">Total Leads</p>
-                    <p className="text-3xl font-bold">
-                      {formatNumber(opportunities.reduce((sum, opp) => sum + opp.count, 0))}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm opacity-90">Estimated Value</p>
-                    <p className="text-3xl font-bold">
-                      {formatCurrency(opportunities.reduce((sum, opp) => sum + opp.estimatedValue, 0))}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm opacity-90">Potential Revenue (10% conversion)</p>
-                    <p className="text-3xl font-bold">
-                      {formatCurrency(opportunities.reduce((sum, opp) => sum + opp.estimatedValue, 0) * 0.1)}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Trends Tab */}
-          <TabsContent value="trends" className="space-y-6">
-            <div className="grid gap-6 md:grid-cols-2">
+            {/* Quick Stats */}
+            <div className="grid gap-4 md:grid-cols-4">
               <Card>
-                <CardHeader>
-                  <CardTitle>Yearly Breakdown</CardTitle>
-                  <CardDescription>Lost leads by year</CardDescription>
+                <CardHeader className="pb-2">
+                  <CardDescription>Total Lost Leads</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={yearlyData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="year" />
-                      <YAxis />
-                      <Tooltip />
-                      <Bar dataKey="count" fill="#3b82f6" name="Lost Leads" />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <div className="text-3xl font-bold">{formatNumber(revenueOpp.total.leads)}</div>
+                  <p className="text-xs text-muted-foreground mt-1">From Apr 2021 to Apr 2023</p>
                 </CardContent>
               </Card>
 
               <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Total Opportunity</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-green-600">
+                    {formatCurrency(revenueOpp.total.value)}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">@ ₹5L avg per car</p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>10% Recovery Target</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-blue-600">
+                    {formatCurrency(revenueOpp.total.recovery10pct)}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">Conservative estimate</p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Email Reach</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-red-600">
+                    {dataQuality.email.rate.toFixed(1)}%
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">Critical gap to fix</p>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* GROWTH INTELLIGENCE TAB */}
+          <TabsContent value="growth" className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Lead Growth Intelligence</h2>
+              <p className="text-muted-foreground">Are we growing? What's driving growth?</p>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              <Card>
                 <CardHeader>
-                  <CardTitle>Quarterly Trends</CardTitle>
-                  <CardDescription>Lost leads by quarter</CardDescription>
+                  <CardTitle>Monthly Lead Trend</CardTitle>
+                  <CardDescription>
+                    {growthTrend.isGrowing ? '📈' : '📉'} {Math.abs(growthTrend.growthRate).toFixed(1)}% 
+                    {growthTrend.isGrowing ? ' growth' : ' decline'} in recent 3 months
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={quarterlyData}>
+                    <LineChart data={growthTrend.trend.slice(-12)}>
                       <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="quarter" />
+                      <XAxis dataKey="month" />
                       <YAxis />
                       <Tooltip />
-                      <Line
-                        type="monotone"
-                        dataKey="count"
-                        stroke="#10b981"
-                        strokeWidth={2}
+                      <Legend />
+                      <Line 
+                        type="monotone" 
+                        dataKey="count" 
+                        stroke="#3b82f6" 
+                        strokeWidth={3}
                         name="Lost Leads"
                       />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
               </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Seasonality Pattern</CardTitle>
+                  <CardDescription>Q3 is peak season - plan accordingly</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={seasonality}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="quarter" />
+                      <YAxis />
+                      <Tooltip />
+                      <Bar dataKey="count" fill="#10b981">
+                        {seasonality.map((entry, index) => (
+                          <Cell 
+                            key={`cell-${index}`} 
+                            fill={entry.quarter === 'Q3' ? '#ef4444' : '#10b981'} 
+                          />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                  <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+                    {seasonality.map((q) => (
+                      <div key={q.quarter} className="p-2 bg-muted rounded">
+                        <div className="font-semibold">{q.quarter}</div>
+                        <div className="text-2xl font-bold">{q.percentage.toFixed(0)}%</div>
+                        <div className="text-xs text-muted-foreground">{q.count} leads</div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
             </div>
 
             <Card>
               <CardHeader>
-                <CardTitle>Email Capture Rate Over Time</CardTitle>
-                <CardDescription>Track data quality improvement</CardDescription>
+                <CardTitle>Day of Week Pattern</CardTitle>
+                <CardDescription>When do enquiries come in?</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={monthlyTrend.slice(-12)}>
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={timingPatterns} layout="vertical">
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
+                    <XAxis type="number" />
+                    <YAxis dataKey="day" type="category" width={100} />
                     <Tooltip />
-                    <Legend />
-                    <Line
-                      type="monotone"
-                      dataKey="emailCaptureRate"
-                      stroke="#f59e0b"
-                      strokeWidth={2}
-                      name="Email Capture %"
-                    />
-                  </LineChart>
+                    <Bar dataKey="count" fill="#3b82f6" />
+                  </BarChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
           </TabsContent>
 
-          {/* Segments Tab */}
-          <TabsContent value="segments" className="space-y-6">
+          {/* CONVERSION INTELLIGENCE TAB */}
+          <TabsContent value="conversion" className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Conversion Intelligence</h2>
+              <p className="text-muted-foreground">How fast are we losing leads? Where's the leakage?</p>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Lost Lead Speed Analysis</CardTitle>
+                  <CardDescription>Days from enquiry to marking as lost</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={conversionFunnel}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="segment" />
+                      <YAxis />
+                      <Tooltip />
+                      <Bar dataKey="count" fill="#3b82f6">
+                        {conversionFunnel.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index]} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Conversion Funnel Breakdown</CardTitle>
+                  <CardDescription>Lead distribution by urgency</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {conversionFunnel.map((segment, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div 
+                              className="h-3 w-3 rounded-full" 
+                              style={{ backgroundColor: COLORS[index] }}
+                            />
+                            <span className="font-semibold">{segment.segment}</span>
+                          </div>
+                          <span className="text-sm font-bold">{segment.count} leads</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div 
+                            className="h-2 rounded-full" 
+                            style={{ 
+                              width: `${segment.percentage}%`,
+                              backgroundColor: COLORS[index]
+                            }}
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground">{segment.insight}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* VALUE & ROI INTELLIGENCE TAB */}
+          <TabsContent value="value" className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Value & ROI Intelligence</h2>
+              <p className="text-muted-foreground">What's the opportunity worth? Expected returns?</p>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-3">
+              <Card className="border-2 border-red-200 bg-red-50 dark:bg-red-950">
+                <CardHeader>
+                  <CardDescription>5% Recovery</CardDescription>
+                  <CardTitle className="text-3xl text-red-600">
+                    {formatCurrency(revenueOpp.total.recovery5pct)}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm">Conservative scenario</p>
+                  <p className="text-xs text-muted-foreground mt-1">55-60 cars</p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-2 border-blue-200 bg-blue-50 dark:bg-blue-950">
+                <CardHeader>
+                  <CardDescription>10% Recovery</CardDescription>
+                  <CardTitle className="text-3xl text-blue-600">
+                    {formatCurrency(revenueOpp.total.recovery10pct)}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm">Realistic target</p>
+                  <p className="text-xs text-muted-foreground mt-1">110-115 cars</p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-2 border-green-200 bg-green-50 dark:bg-green-950">
+                <CardHeader>
+                  <CardDescription>15% Recovery</CardDescription>
+                  <CardTitle className="text-3xl text-green-600">
+                    {formatCurrency(revenueOpp.total.recovery15pct)}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm">Optimistic goal</p>
+                  <p className="text-xs text-muted-foreground mt-1">165-170 cars</p>
+                </CardContent>
+              </Card>
+            </div>
+
             <Card>
               <CardHeader>
-                <CardTitle>Detailed Segment Analysis</CardTitle>
-                <CardDescription>
-                  Deep dive into each segment with actionable metrics
-                </CardDescription>
+                <CardTitle>Revenue Opportunity by Segment</CardTitle>
+                <CardDescription>Expected returns by lead temperature</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {segments.map((segment, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
-                    >
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-lg">{segment.segment}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          Average {segment.avgDaysToLost.toFixed(0)} days to lost
-                        </p>
+                  {revenueOpp.segments.map((segment, index) => (
+                    <div key={index} className="p-4 border rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-semibold">{segment.name}</h4>
+                        <span className="text-sm font-bold">{segment.leads} leads</span>
                       </div>
-                      <div className="flex items-center gap-8">
-                        <div className="text-right">
-                          <p className="text-2xl font-bold">{formatNumber(segment.count)}</p>
-                          <p className="text-sm text-muted-foreground">leads</p>
+                      <div className="grid grid-cols-3 gap-4 text-sm">
+                        <div>
+                          <div className="text-muted-foreground">Total Value</div>
+                          <div className="font-bold text-lg">{formatCurrency(segment.value)}</div>
                         </div>
-                        <div className="text-right">
-                          <p className="text-2xl font-bold text-blue-600">
-                            {segment.percentage.toFixed(1)}%
-                          </p>
-                          <p className="text-sm text-muted-foreground">of total</p>
+                        <div>
+                          <div className="text-muted-foreground">Conv. Rate</div>
+                          <div className="font-bold text-lg">{(segment.conversionRate * 100).toFixed(0)}%</div>
                         </div>
-                        <div className="text-right">
-                          <p className="text-2xl font-bold text-green-600">
-                            {formatCurrency(segment.count * 450000)}
-                          </p>
-                          <p className="text-sm text-muted-foreground">est. value</p>
+                        <div>
+                          <div className="text-muted-foreground">Expected Revenue</div>
+                          <div className="font-bold text-lg text-green-600">
+                            {formatCurrency(segment.expectedRevenue)}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -553,21 +454,256 @@ export default function DashboardPage() {
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* DATA QUALITY INTELLIGENCE TAB */}
+          <TabsContent value="quality" className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Data Quality Intelligence</h2>
+              <p className="text-muted-foreground">Can we reach our leads? What's missing?</p>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-3">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-6xl font-bold text-center">
+                    {dataQuality.overall.completeness.toFixed(0)}%
+                  </CardTitle>
+                  <CardDescription className="text-center">Complete Records Score</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">{dataQuality.overall.complete}</div>
+                    <div className="text-sm text-muted-foreground">out of {dataQuality.overall.total} leads</div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className={dataQuality.email.rate < 30 ? 'border-2 border-red-500' : ''}>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <Mail className="h-8 w-8 text-red-600" />
+                    {dataQuality.email.rate < 30 && <AlertCircle className="h-6 w-6 text-red-600" />}
+                  </div>
+                  <CardTitle className="text-4xl font-bold text-red-600 mt-2">
+                    {dataQuality.email.rate.toFixed(1)}%
+                  </CardTitle>
+                  <CardDescription>Email Capture Rate</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>With Email:</span>
+                      <span className="font-bold">{dataQuality.email.count}</span>
+                    </div>
+                    <div className="flex justify-between text-sm text-red-600">
+                      <span>Missing:</span>
+                      <span className="font-bold">{dataQuality.email.missing}</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <Phone className="h-8 w-8 text-green-600" />
+                  <CardTitle className="text-4xl font-bold text-green-600 mt-2">
+                    {dataQuality.phone.rate.toFixed(0)}%
+                  </CardTitle>
+                  <CardDescription>Phone Number Capture</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>With Phone:</span>
+                      <span className="font-bold">{dataQuality.phone.count}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Missing:</span>
+                      <span className="font-bold">{dataQuality.phone.missing}</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
 
             <Card>
               <CardHeader>
-                <CardTitle>Average Days to Lost by Segment</CardTitle>
+                <CardTitle>Channel Reachability</CardTitle>
+                <CardDescription>How can we contact our leads?</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={segments}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="segment" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="avgDaysToLost" fill="#8b5cf6" name="Avg Days" />
-                  </BarChart>
-                </ResponsiveContainer>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-4">
+                    <h4 className="font-semibold">Recent Leads (0-30 days)</h4>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-950 rounded">
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-4 w-4" />
+                          <span>Email</span>
+                        </div>
+                        <span className="font-bold">{channelReach.recent.email} leads</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-950 rounded">
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-4 w-4" />
+                          <span>SMS</span>
+                        </div>
+                        <span className="font-bold">{channelReach.recent.sms} leads</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-950 rounded">
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-4 w-4" />
+                          <span>Call</span>
+                        </div>
+                        <span className="font-bold">{channelReach.recent.call} leads</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <h4 className="font-semibold">Older Leads (30+ days)</h4>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-950 rounded">
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-4 w-4" />
+                          <span>Email</span>
+                        </div>
+                        <span className="font-bold">{channelReach.old.email} leads</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-950 rounded">
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-4 w-4" />
+                          <span>SMS</span>
+                        </div>
+                        <span className="font-bold">{channelReach.old.sms} leads</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-950 rounded">
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-4 w-4" />
+                          <span>Call</span>
+                        </div>
+                        <span className="font-bold">{channelReach.old.call} leads</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* CAMPAIGN PLAYBOOK TAB */}
+          <TabsContent value="campaigns" className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Campaign Playbook</h2>
+              <p className="text-muted-foreground">Ready-to-launch win-back campaigns with expected ROI</p>
+            </div>
+
+            <div className="grid gap-6">
+              {campaigns.map((campaign) => (
+                <Card 
+                  key={campaign.id}
+                  className={`border-2 ${
+                    campaign.priority === 'Critical' ? 'border-red-500 bg-red-50 dark:bg-red-950' :
+                    campaign.priority === 'High' ? 'border-orange-500 bg-orange-50 dark:bg-orange-950' :
+                    'border-blue-500 bg-blue-50 dark:bg-blue-950'
+                  }`}
+                >
+                  <CardHeader>
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="inline-block px-3 py-1 rounded-full bg-white dark:bg-gray-900 text-sm font-bold mb-2">
+                          {campaign.priority} Priority
+                        </div>
+                        <CardTitle className="text-2xl">{campaign.name}</CardTitle>
+                        <CardDescription className="text-base mt-1">{campaign.segment}</CardDescription>
+                      </div>
+                      <Target className="h-10 w-10" />
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-4 gap-4">
+                      <div className="p-3 bg-white dark:bg-gray-900 rounded-lg">
+                        <div className="text-sm text-muted-foreground">Reach</div>
+                        <div className="text-2xl font-bold">{campaign.reach}</div>
+                        <div className="text-xs text-muted-foreground">leads</div>
+                      </div>
+                      <div className="p-3 bg-white dark:bg-gray-900 rounded-lg">
+                        <div className="text-sm text-muted-foreground">Total Value</div>
+                        <div className="text-2xl font-bold">{formatCurrency(campaign.estimatedValue)}</div>
+                        <div className="text-xs text-muted-foreground">@ ₹5L avg</div>
+                      </div>
+                      <div className="p-3 bg-white dark:bg-gray-900 rounded-lg">
+                        <div className="text-sm text-muted-foreground">Conv. Rate</div>
+                        <div className="text-2xl font-bold">{(campaign.expectedConversion * 100).toFixed(0)}%</div>
+                        <div className="text-xs text-muted-foreground">expected</div>
+                      </div>
+                      <div className="p-3 bg-white dark:bg-gray-900 rounded-lg">
+                        <div className="text-sm text-muted-foreground">Expected Revenue</div>
+                        <div className="text-2xl font-bold text-green-600">{formatCurrency(campaign.expectedRevenue)}</div>
+                        <div className="text-xs text-muted-foreground">target</div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="p-4 bg-white dark:bg-gray-900 rounded-lg">
+                        <div className="font-semibold mb-2">Channels</div>
+                        <div className="flex flex-wrap gap-2">
+                          {campaign.channels.map(channel => (
+                            <span key={channel} className="px-2 py-1 bg-muted rounded text-sm">
+                              {channel}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="mt-2 text-sm text-muted-foreground">
+                          Timeline: {campaign.timeline}
+                        </div>
+                      </div>
+
+                      <div className="p-4 bg-white dark:bg-gray-900 rounded-lg">
+                        <div className="font-semibold mb-2">Strategy</div>
+                        <p className="text-sm text-muted-foreground">{campaign.strategy}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors">
+                        Launch Campaign
+                      </button>
+                      <button className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted transition-colors">
+                        View Templates
+                      </button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <Card className="bg-gradient-to-r from-purple-500 to-blue-600 text-white">
+              <CardHeader>
+                <CardTitle className="text-2xl">Total Campaign Potential</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-3 gap-6">
+                  <div>
+                    <div className="text-sm opacity-90">Total Reach</div>
+                    <div className="text-4xl font-bold">
+                      {campaigns.reduce((sum, c) => sum + c.reach, 0)} leads
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-sm opacity-90">Total Opportunity</div>
+                    <div className="text-4xl font-bold">
+                      {formatCurrency(campaigns.reduce((sum, c) => sum + c.estimatedValue, 0))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-sm opacity-90">Expected Revenue</div>
+                    <div className="text-4xl font-bold">
+                      {formatCurrency(campaigns.reduce((sum, c) => sum + c.expectedRevenue, 0))}
+                    </div>
+                  </div>
+        </div>
               </CardContent>
             </Card>
           </TabsContent>
